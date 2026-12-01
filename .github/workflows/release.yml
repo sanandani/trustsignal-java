@@ -16,22 +16,22 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with: { distribution: temurin, java-version: '21', cache: gradle }
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
       - run: ./gradlew build
       - run: |
           mkdir -p build/reports/cyclonedx
           npx --yes @cyclonedx/cdxgen@11.6.0 -t java -o build/reports/cyclonedx/bom.json .
       - run: mkdir -p dist && cp build/libs/*.jar dist/ && cp build/reports/cyclonedx/bom.json dist/sbom.json
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with: { subject-path: 'dist/*' }
       - uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b
         with: { subject-path: 'dist/*.jar', sbom-path: 'dist/sbom.json' }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with: { name: release-artifacts, path: dist/* }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release create "${{ inputs.tag || github.ref_name }}" dist/* --generate-notes --verify-tag || gh release upload "${{ inputs.tag || github.ref_name }}" dist/* --clobber
