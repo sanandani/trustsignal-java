@@ -12,10 +12,28 @@ public final class ParallelVerifier {
     private final SignalVerifier verifier;
     private final Semaphore permits;
     private final Duration timeout;
+
+    /**
+     * Creates a bounded verifier with one deadline shared by each batch.
+     *
+     * @param verifier the verification capability used for each claim
+     * @param maxInFlight the maximum number of active verification calls; at least one
+     * @param timeout the positive deadline for the complete batch
+     * @throws IllegalArgumentException if {@code maxInFlight} is below one or the timeout is not positive
+     */
     public ParallelVerifier(SignalVerifier verifier, int maxInFlight, Duration timeout) {
         if (maxInFlight < 1 || timeout.isNegative() || timeout.isZero()) throw new IllegalArgumentException();
         this.verifier = verifier; this.permits = new Semaphore(maxInFlight); this.timeout = timeout;
     }
+
+    /**
+     * Verifies claims on virtual threads while preserving input order.
+     * A claim that misses the shared deadline becomes {@link SignalOutcome.Unverifiable} with
+     * {@link SignalOutcome.Reason#TIMEOUT}.
+     *
+     * @param claims claims to verify
+     * @return immutable outcomes in the same order as {@code claims}
+     */
     public List<SignalOutcome> verifyAll(List<SignedClaim> claims) {
         long deadline = System.nanoTime() + timeout.toNanos();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
